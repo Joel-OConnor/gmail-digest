@@ -7,7 +7,6 @@ const valid = () => ({
   ABOUT_YOU: 'I work in software.',
   RUBRIC: 'HIGH: urgent. MEDIUM: later. LOW: noise.',
   VOICE: 'Write plainly.',
-  REPLY_STYLE: 'Keep it short.',
   MUTED_SENDERS: ['noise@example.com'],
 });
 
@@ -35,7 +34,7 @@ test('every missing field is reported at once, not one per run', () => {
   assert.ok(message, 'an empty profile must not validate');
   for (const key of REQUIRED_TEXT) assert.match(message, new RegExp(key));
   assert.match(message, /MUTED_SENDERS is missing/);
-  assert.match(message, /5 problems/);
+  assert.match(message, /4 problems/);
 });
 
 test('empty and non-string text fields are rejected', () => {

@@ -20,7 +20,5 @@ export const RUBRIC = ${literal(profile.RUBRIC)};
 export const MUTED_SENDERS = ${JSON.stringify(profile.MUTED_SENDERS, null, 2)};
 
 export const VOICE = ${literal(profile.VOICE)};
-
-export const REPLY_STYLE = ${literal(profile.REPLY_STYLE)};
 `;
 }

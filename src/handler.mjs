@@ -219,7 +219,7 @@ async function run(event, deps) {
 
   if (dryRun) {
     // Locally the rendered digest is the whole point. Inside Lambda the same
-    // line would write every subject, summary, and reply draft to CloudWatch,
+    // line would write every subject and summary to CloudWatch,
     // where it outlives the run — so there, print the counts only.
     const inLambda = Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
     console.log(

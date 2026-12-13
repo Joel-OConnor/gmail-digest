@@ -53,27 +53,11 @@ export const MUTED_SENDERS = [
 ];
 
 // ---------------------------------------------------------------------------
-// VOICE — how everything in the digest is written: summaries, bullet points,
-// and drafted replies. The classifier treats every rule here as a hard
+// VOICE — how everything in the digest is written: summaries, the "why" line,
+// and bullet points. The classifier treats every rule here as a hard
 // constraint, so this is the place for any words or punctuation you never want
 // to see. The default below is only a starting point: make it yours, or paste
 // in a writing-style file if you already keep one.
 // ---------------------------------------------------------------------------
 export const VOICE = `Write plainly and directly, like a colleague talking, not a formal assistant. Conversational prose, short sentences. Lead with what happened, then what (if anything) I need to do. No corporate filler or pleasantries.`;
 
-// ---------------------------------------------------------------------------
-// REPLY_STYLE — rules for the drafted replies, on top of VOICE. Replies are
-// only drafted for mail an actual person sent you; never for automated mail.
-//
-// The guards against inventing facts matter: a draft you have to fact-check
-// before sending is worse than one that says less.
-// ---------------------------------------------------------------------------
-export const REPLY_STYLE = `Write in first person as me, matching the register of whoever wrote to me.
-
-Rules:
-- 40-90 words, and shorter when their message was short. Open with "Hi <first name>," and stop at the last sentence: no signature, I add that myself.
-- Answer whatever they actually asked. If they proposed a call, agree and ask for times. If they asked a question, answer it.
-- Never invent facts about my availability, commitments, prices, or plans. If a detail is needed and unknown, ask for it.
-- Only claim experience that the "About the owner" section actually states. Do not assert familiarity with a specific product, tool, or domain it does not mention. If they lead with one, either leave it alone or say plainly that it is outside my day-to-day.
-- Never use placeholders like [Your Name] or [date]. If a sentence cannot be written without inventing something, leave it out.
-- If the email needs no reply, return an empty string instead.`;

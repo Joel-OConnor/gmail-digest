@@ -68,7 +68,6 @@ Every run that finishes logs `Run finished: status=<status>`. A run that fails l
 | `AccessDeniedException` reading SSM | The Lambda's role only covers the `SSM_PREFIX` it was bootstrapped with. You changed `SSM_PREFIX` without re-running bootstrap. | `npm run bootstrap`, then `npm run deploy`. |
 | `(status 401)` with `authentication_error` | The stored Anthropic key is wrong or revoked. | `npm run setup -- --force` (see [Replacing a key](#replacing-a-key)). |
 | `(status 404)` with `not_found_error` naming the model | `MODEL` names a model that doesn't exist. | Fix `MODEL` in `.env` and `npm run deploy`. `npm run doctor` checks it. |
-| `(status 400)` mentioning `temperature` | Your model doesn't accept `TEMPERATURE`. | Delete `TEMPERATURE` from `.env` and `npm run deploy`. |
 | `(status 400)` mentioning your credit balance | The Anthropic account is out of credit. | Add credit in the Anthropic console. |
 | `(status 429)` or `(status 5xx)` from Anthropic (`rate_limit_error`, `overloaded_error`, `api_error`), or `Request timed out.` | Rate limit, an outage, or no answer within 2 minutes. The SDK already retried 3 times, and Lambda retries the whole run, which re-classifies and costs Claude usage again. | Usually nothing. The checkpoint didn't move, so no mail is lost. |
 | `Task timed out after 600.00 seconds` | The run took longer than the Lambda allows, usually a very large batch or a slow API. The checkpoint didn't move, and Lambda retries the run. | If it keeps happening, lower `MAX_EMAILS` and `npm run deploy`. Mail over the cap is skipped for good (the digest says how much), so check that mailbox directly after the next run. |
@@ -176,7 +175,7 @@ For each setting, deploy uses the first of these that has a value:
 
 Three things follow from that. A command-line value only lasts until the next plain deploy, if `.env` also sets it. An exported variable wins over `.env` on every deploy, so `unset` stale ones. And deleting a line from `.env` doesn't reset that setting, because deploy falls back to what's already on the Lambda, so set the value you want instead.
 
-`DRY_RUN` and `TEMPERATURE` work differently: deploy only takes them from the command line or `.env`, so they switch off on the next deploy that doesn't set them.
+`DRY_RUN` works differently: deploy only takes it from the command line or `.env`, so it switches off on the next deploy that doesn't set it.
 
 If deploy fails with `config/profile.mjs: Invalid profile`, the message lists each problem. Fix `config/profile.mjs` (or re-run `npm run setup:profile`) and deploy again. If it says `No Lambda named "gmail-digest"`, the function doesn't exist in this region yet: run `npm run build && npm run zip && npm run bootstrap`, then deploy.
 
@@ -201,7 +200,7 @@ A few settings aren't (only) applied by deploy:
 
 ## Changing run times
 
-By default the digest runs at 10:00 and 16:00 in `TIMEZONE`. To change that, pass an EventBridge Scheduler cron expression to bootstrap:
+By default the digest runs once a day at 09:00 in `TIMEZONE`. To change that, pass an EventBridge Scheduler cron expression to bootstrap:
 
 ```bash
 CRON='cron(0 7,12,17 * * ? *)' npm run bootstrap

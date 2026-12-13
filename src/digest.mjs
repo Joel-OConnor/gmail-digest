@@ -57,11 +57,10 @@ export function formatWhen(dateMs, timezone) {
 
 /**
  * items: [{id, from: {name, email, domain}, subject, dateMs, importance, summary,
- *          details[], from_person, suggested_reply, account?, accountAddress?}]
+ *          why, details[], account?, accountAddress?}]
  *
  * One section, grouped by sender (busiest first, then alphabetical). Each email
- * carries its own tier, timestamp, summary, facts, and — when a real person
- * wrote it — a ready-to-send reply draft. `showAccounts` tags each email with
+ * carries its own tier, timestamp, summary, why it needs attention, and facts. `showAccounts` tags each email with
  * the mailbox it landed in; only worth the noise when there is more than one.
  */
 export function buildDigestHtml({
@@ -139,20 +138,15 @@ function renderEmail(item, timezone, showAccounts) {
           .join('')}</ul>`
       : '';
 
-  // Rendered as selectable text rather than a mailto: link — the point is to
-  // read it, edit it, and copy it, which works the same on phone and desktop.
-  const reply = item.suggested_reply
-    ? `<div style="margin:10px 0 0;padding:10px 12px;background:#f4f7f9;border-left:3px solid #1a5276;border-radius:3px;">
-<div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#1a5276;font-weight:bold;margin-bottom:5px;">Suggested reply</div>
-<div style="font-size:13px;color:#2c3e50;white-space:pre-wrap;">${escapeHtml(item.suggested_reply)}</div>
-</div>`
+  const why = item.why
+    ? `<div style="margin:4px 0 0;font-size:13px;color:#1a5276;"><strong>Why:</strong> ${escapeHtml(item.why)}</div>`
     : '';
 
   return `<div style="margin:0 0 16px;padding-left:2px;">
 <div><a href="${escapeHtml(messageUrl(item.id, item.accountAddress))}" style="color:#1a5276;font-weight:bold;text-decoration:none;">${escapeHtml(item.subject)}</a></div>
 <div style="font-size:12px;color:#7f8c8d;margin:2px 0 4px;">${tier} &middot; ${escapeHtml(formatWhen(item.dateMs, timezone))}${account}</div>
 <div>${escapeHtml(item.summary)}</div>
+${why}
 ${details}
-${reply}
 </div>`;
 }

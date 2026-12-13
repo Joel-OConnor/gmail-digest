@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Creates (or updates) everything this tool needs in your AWS account:
 // the Lambda execution role and its permissions, the function itself, a log
-// retention policy, the scheduler's role, and the twice-daily schedule.
+// retention policy, the scheduler's role, and the daily schedule.
 //
 // Safe to re-run. Every step checks first and updates in place, so this is also
 // how you change the schedule:
@@ -47,7 +47,7 @@ if (!region) {
 
 const fnName = process.env.FUNCTION_NAME || 'gmail-digest';
 const timezone = process.env.TIMEZONE || 'UTC';
-const DEFAULT_CRON = 'cron(0 10,16 * * ? *)';
+const DEFAULT_CRON = 'cron(0 9 * * ? *)';
 const retentionDays = Number(process.env.LOG_RETENTION_DAYS || 14);
 const execRole = `${fnName}-lambda`;
 const schedulerRole = `${fnName}-scheduler`;

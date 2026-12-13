@@ -44,10 +44,6 @@ const QUESTIONS = [
     key: 'senders',
     q: 'Any specific senders to block outright? (full addresses, comma separated, or blank)',
   },
-  {
-    key: 'replies',
-    q: 'When the digest drafts a reply for you, how should it sound? (blank for direct and casual)',
-  },
 ];
 
 // Claude fills this in. Every field lands in the generated module as a string
@@ -76,13 +72,8 @@ const PROFILE_SCHEMA = {
       description:
         'Rules for how the digest is written. Capture any writing preferences the user stated (tone, words or punctuation to avoid). If they gave none, default to plain, direct, conversational writing with no corporate filler.',
     },
-    REPLY_STYLE: {
-      type: 'string',
-      description:
-        'Rules for drafted replies: length, greeting, no signature, and the guards against inventing facts about the user.',
-    },
   },
-  required: ['ABOUT_YOU', 'RUBRIC', 'MUTED_SENDERS', 'VOICE', 'REPLY_STYLE'],
+  required: ['ABOUT_YOU', 'RUBRIC', 'MUTED_SENDERS', 'VOICE'],
   additionalProperties: false,
 };
 
@@ -106,8 +97,7 @@ if (!key) {
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 
-console.log(`This builds your digest profile: what counts as important, what to ignore,
-and how drafted replies should sound. Answer in plain English, as much or as
+console.log(`This builds your digest profile: what counts as important, and what to ignore. Answer in plain English, as much or as
 little as you like. Nothing is saved until you approve it.\n`);
 
 const answers = {};
@@ -124,7 +114,7 @@ const response = await client.messages.create({
   max_tokens: 4096,
   system: `You turn a person's plain-English answers into a configuration profile for an email triage tool.
 
-The profile drives a classifier that reads their inbox twice a day and shows only what matters. Write in their voice, first person, concrete and specific. Prefer their own words over generic categories: "anything about the Henderson deal" beats "work correspondence".
+The profile drives a classifier that reads their inbox once a day and shows only what matters. Write in their voice, first person, concrete and specific. Prefer their own words over generic categories: "anything about the Henderson deal" beats "work correspondence".
 
 Be decisive. If they were vague, make a sensible choice rather than hedging or leaving placeholders. Never invent facts about them that they did not state.`,
   tools: [
@@ -164,8 +154,7 @@ console.log('─'.repeat(72));
 console.log(`ABOUT YOU\n${generated.ABOUT_YOU}\n`);
 console.log(`RUBRIC\n${generated.RUBRIC}\n`);
 console.log(`MUTED SENDERS\n${generated.MUTED_SENDERS.join('\n') || '(none)'}\n`);
-console.log(`VOICE\n${generated.VOICE}\n`);
-console.log(`REPLY STYLE\n${generated.REPLY_STYLE}`);
+console.log(`VOICE\n${generated.VOICE}`);
 console.log('─'.repeat(72));
 
 const answer = (await rl.question('\nSave this to config/profile.mjs? [y/N] ')).trim().toLowerCase();

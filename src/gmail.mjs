@@ -152,7 +152,7 @@ export async function fetchNewEmails(client, { sinceMs, untilMs, maxEmails, scop
     .filter((e) => e.dateMs > sinceMs && e.dateMs <= untilMs)
     .filter((e) => !e.subject.startsWith(DIGEST_SUBJECT_PREFIX));
 
-  // Already answered it? Then it needs neither a mention nor a drafted reply.
+  // Already answered it? Then it doesn't need a mention.
   // Dropped here rather than after classification, so it costs no Claude tokens.
   const answeredAt = await fetchAnsweredThreads(client, sinceMs);
   const emails = inWindow.filter((e) => !((answeredAt.get(e.threadId) ?? 0) > e.dateMs));

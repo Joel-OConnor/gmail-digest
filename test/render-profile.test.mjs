@@ -20,7 +20,6 @@ const base = {
   RUBRIC: 'HIGH: urgent. MEDIUM: soon. LOW: noise.',
   MUTED_SENDERS: ['noise@example.com'],
   VOICE: 'Be brief.',
-  REPLY_STYLE: 'Be warm.',
 };
 
 // One scratch dir for the whole file, removed when the run ends. Each module
@@ -72,8 +71,8 @@ test('any other template expression is left as literal text', async () => {
 });
 
 test('a comment-closing sequence cannot escape into the module body', async () => {
-  const loaded = await roundTrip({ ...base, REPLY_STYLE: '*/ globalThis.ESCAPED = true; /*' });
-  assert.equal(loaded.REPLY_STYLE, '*/ globalThis.ESCAPED = true; /*');
+  const loaded = await roundTrip({ ...base, VOICE: '*/ globalThis.ESCAPED = true; /*' });
+  assert.equal(loaded.VOICE, '*/ globalThis.ESCAPED = true; /*');
   assert.equal(globalThis.ESCAPED, undefined);
 });
 

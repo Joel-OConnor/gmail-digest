@@ -2,7 +2,7 @@
   "name": "gmail-digest",
   "version": "1.0.0",
   "type": "module",
-  "description": "An AI inbox digest that runs in your own AWS account: classifies new Gmail against a rubric you write, and emails you a summary with drafted replies.",
+  "description": "An AI inbox digest that runs in your own AWS account: classifies new Gmail against a rubric you write, and emails you a summary of what needs your attention and why.",
   "scripts": {
     "build": "esbuild src/handler.mjs --bundle --platform=node --target=node22 --format=cjs --outfile=dist/index.js --external:@aws-sdk/* && node -e \"require('fs').writeFileSync('dist/package.json', JSON.stringify({type: 'commonjs'}))\"",
     "zip": "cd dist && rm -f function.zip && zip -q -X function.zip index.js package.json",
@@ -22,22 +22,22 @@
     "prepare": "node scripts/prepare.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.131.0",
-    "@aws-sdk/client-ssm": "^3.1144.0",
-    "@googleapis/gmail": "^22.0.1",
-    "google-auth-library": "^11.1.0"
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@aws-sdk/client-ssm": "^3.1189.0",
+    "@googleapis/gmail": "^22.2.0",
+    "google-auth-library": "^11.4.0"
   },
   "devDependencies": {
-    "@aws-sdk/client-cloudwatch-logs": "^3.1144.0",
-    "@aws-sdk/client-iam": "^3.1144.0",
-    "@aws-sdk/client-kms": "^3.1144.0",
-    "@aws-sdk/client-lambda": "^3.1144.0",
-    "@aws-sdk/client-scheduler": "^3.1144.0",
-    "@aws-sdk/client-sts": "^3.1144.0",
+    "@aws-sdk/client-cloudwatch-logs": "^3.1189.0",
+    "@aws-sdk/client-iam": "^3.1189.0",
+    "@aws-sdk/client-kms": "^3.1189.0",
+    "@aws-sdk/client-lambda": "^3.1189.0",
+    "@aws-sdk/client-scheduler": "^3.1189.0",
+    "@aws-sdk/client-sts": "^3.1189.0",
     "@eslint/js": "^10.0.1",
     "esbuild": "^0.28.2",
-    "eslint": "^10.11.0",
-    "globals": "^17.13.0"
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
   },
   "engines": {
     "node": ">=22.13"

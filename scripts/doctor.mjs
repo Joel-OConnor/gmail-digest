@@ -198,33 +198,13 @@ const model = process.env.MODEL || 'claude-sonnet-4-6';
 
 if (apiKey) {
   const client = new Anthropic({ apiKey, maxRetries: 0 });
-  const probe = (extra) =>
-    client.messages.create({
+  try {
+    await client.messages.create({
       model,
       max_tokens: 1,
       messages: [{ role: 'user', content: 'hi' }],
-      ...extra,
     });
-
-  try {
-    await probe({});
     ok('API key and model', model);
-
-    // Second probe on purpose: newer models reject temperature outright, and
-    // one combined probe cannot tell that apart from a billing problem.
-    try {
-      await probe({ temperature: 0 });
-      ok('Model accepts temperature: 0');
-    } catch (err) {
-      if (err?.status === 400) {
-        warn(
-          `${model} rejects temperature: 0`,
-          'Informational — the digest omits temperature unless you set TEMPERATURE in .env.'
-        );
-      } else {
-        warn('Could not verify temperature handling', err.message);
-      }
-    }
   } catch (err) {
     if (err?.status === 401) fail('Anthropic API key is invalid', 'Run: npm run setup -- --force');
     else if (err?.status === 404) fail(`Model "${model}" does not exist`, 'Fix MODEL in .env.');

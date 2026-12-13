@@ -13,5 +13,3 @@ export const RUBRIC = `**HIGH — FIXTURE-RUBRIC-HIGH:** anything urgent.
 export const MUTED_SENDERS = ['fixture-noise@example.com'];
 
 export const VOICE = 'FIXTURE-VOICE: write plainly.';
-
-export const REPLY_STYLE = 'FIXTURE-REPLY-STYLE: keep it under 90 words.';

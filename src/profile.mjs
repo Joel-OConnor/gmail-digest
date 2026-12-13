@@ -13,5 +13,5 @@ export { validateProfile, REQUIRED_TEXT } from './validate-profile.mjs';
 
 // Validated at import time, so a broken profile fails the first local run,
 // `npm run doctor`, and `npm run build` (whose prebuild step checks it) rather
-// than producing a quietly wrong digest twice a day.
+// than producing a quietly wrong digest every day.
 export const PROFILE = validateProfile(raw);

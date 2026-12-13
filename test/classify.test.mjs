@@ -8,7 +8,6 @@ import {
   createAnthropicClient,
   classifyEmails,
   buildSystemPrompt,
-  resolveTemperature,
   emailKey,
 } from '../src/classify.mjs';
 import * as profile from '#profile';
@@ -46,9 +45,8 @@ const asJson = (emails, over = {}) =>
       id: e.id,
       importance: 'high',
       summary: 's',
+      why: '',
       details: [],
-      from_person: false,
-      suggested_reply: '',
       ...over,
     }))
   );
@@ -74,17 +72,15 @@ test('applyDefaults: every input email gets a result, malformed ones default to 
     key: 'a',
     importance: 'low',
     summary: 'ok',
+    why: '',
     details: [],
-    from_person: false,
-    suggested_reply: '',
   });
   assert.deepEqual(out[1], {
     key: 'b',
     importance: 'medium',
     summary: 'Fallback subject',
+    why: '',
     details: [],
-    from_person: false,
-    suggested_reply: '',
   });
 });
 
@@ -175,26 +171,18 @@ test('classifyEmails: never has more than 4 chunks in flight, and maps every res
   for (const e of emails) assert.equal(out.get(e.id).summary, e.id);
 });
 
-test('classifyEmails: request carries the model and the rubric, and omits temperature', async (t) => {
-  // An exported TEMPERATURE in the developer's shell would otherwise leak in.
-  const saved = process.env.TEMPERATURE;
-  delete process.env.TEMPERATURE;
-  t.after(() => {
-    if (saved !== undefined) process.env.TEMPERATURE = saved;
-  });
-
+test('classifyEmails: request carries the model and the rubric, and omits temperature', async () => {
   const client = fakeClient(asJson);
   await classifyEmails(client, [email()], 'claude-test-9');
   const req = client.calls[0];
 
   assert.equal(req.model, 'claude-test-9');
   assert.equal(req.max_tokens, 8192);
-  assert.ok(!('temperature' in req), 'newer models 400 on an explicit temperature');
+  assert.ok(!('temperature' in req), 'API version 2026-10-21 rejects temperature with a 400');
   // Every profile field must reach the prompt. If one stops, classification
   // degrades silently, so assert a sentinel from each.
   assert.ok(req.system.includes('FIXTURE-RUBRIC-HIGH'), 'RUBRIC missing from system prompt');
   assert.ok(req.system.includes('FIXTURE-ABOUT-YOU'), 'ABOUT_YOU missing from system prompt');
-  assert.ok(req.system.includes('FIXTURE-REPLY-STYLE'), 'REPLY_STYLE missing from system prompt');
   assert.ok(req.system.includes('FIXTURE-VOICE'), 'VOICE missing from system prompt');
 });
 
@@ -293,46 +281,43 @@ test('classifyEmails: an API failure propagates', async () => {
 
 
 
-test('applyDefaults: keeps details, from_person, and a reply draft', () => {
+test('applyDefaults: keeps details and a trimmed why', () => {
   const [out] = applyDefaults(
     [
       {
         id: 'a',
         importance: 'high',
         summary: 'Contractor sent a quote',
+        why: '  He needs a yes or no by Friday to hold the March slot.  ',
         details: ['Kitchen remodel', '  Starts in March  ', '', 42],
-        from_person: true,
-        suggested_reply: '  Hi Sam, thanks for the quote.  ',
       },
     ],
     [email({ id: 'a' })]
   );
   assert.deepEqual(out.details, ['Kitchen remodel', 'Starts in March'], 'blank and non-string dropped');
-  assert.equal(out.from_person, true);
-  assert.equal(out.suggested_reply, 'Hi Sam, thanks for the quote.');
+  assert.equal(out.why, 'He needs a yes or no by Friday to hold the March slot.');
 });
 
-test('applyDefaults: a reply attached to automated mail is discarded', () => {
+test('applyDefaults: drops reply-era fields a model might still return', () => {
   const [out] = applyDefaults(
-    [{ id: 'a', importance: 'low', summary: 's', from_person: false, suggested_reply: 'Hi robot,' }],
+    [{ id: 'a', importance: 'high', summary: 's', from_person: true, suggested_reply: 'Hi Sam,' }],
     [email({ id: 'a' })]
   );
-  assert.equal(out.from_person, false);
-  assert.equal(out.suggested_reply, '', 'never suggest replying to a notification');
+  assert.ok(!('suggested_reply' in out));
+  assert.ok(!('from_person' in out));
 });
 
 test('applyDefaults: missing or malformed new fields degrade safely', () => {
   const [out] = applyDefaults([{ id: 'a', importance: 'high', summary: 's' }], [email({ id: 'a' })]);
   assert.deepEqual(out.details, []);
-  assert.equal(out.from_person, false);
-  assert.equal(out.suggested_reply, '');
+  assert.equal(out.why, '');
 
   const [junk] = applyDefaults(
-    [{ id: 'a', importance: 'high', summary: 's', details: 'not-an-array', suggested_reply: 12 }],
+    [{ id: 'a', importance: 'high', summary: 's', details: 'not-an-array', why: 12 }],
     [email({ id: 'a' })]
   );
   assert.deepEqual(junk.details, []);
-  assert.equal(junk.suggested_reply, '');
+  assert.equal(junk.why, '');
 });
 
 
@@ -340,7 +325,7 @@ test('applyDefaults: missing or malformed new fields degrade safely', () => {
 
 test('buildSystemPrompt carries every profile field into the prompt', () => {
   const prompt = buildSystemPrompt(profile);
-  for (const field of ['ABOUT_YOU', 'RUBRIC', 'VOICE', 'REPLY_STYLE']) {
+  for (const field of ['ABOUT_YOU', 'RUBRIC', 'VOICE']) {
     assert.ok(prompt.includes(profile[field]), `${field} never reaches the prompt`);
   }
 });
@@ -391,24 +376,4 @@ test('classifyEmails keys on the account-scoped key, and never leaks it to the m
   assert.deepEqual(Object.keys(sent[0]).sort(), ['body', 'date', 'from', 'id', 'subject']);
   assert.equal(sent[0].id, 'work:dup');
   assert.ok(!('account' in sent[0]), 'internal fields stay out of the prompt');
-});
-
-test('resolveTemperature: sent only when TEMPERATURE parses as a number', () => {
-  assert.deepEqual(resolveTemperature(undefined), {}, 'omitted by default');
-  assert.deepEqual(resolveTemperature(''), {});
-  assert.deepEqual(resolveTemperature('hot'), {});
-  assert.deepEqual(resolveTemperature('0'), { temperature: 0 });
-  assert.deepEqual(resolveTemperature('0.7'), { temperature: 0.7 });
-});
-
-test('classifyEmails sends TEMPERATURE when it is set', async () => {
-  const saved = process.env.TEMPERATURE;
-  const restore = () => {
-    if (saved === undefined) delete process.env.TEMPERATURE;
-    else process.env.TEMPERATURE = saved;
-  };
-  process.env.TEMPERATURE = '0';
-  const client = fakeClient(asJson);
-  await classifyEmails(client, [email()], 'claude-test-9').finally(restore);
-  assert.equal(client.calls[0].temperature, 0);
 });

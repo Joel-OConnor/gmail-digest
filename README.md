@@ -2,7 +2,7 @@
 
 An AI inbox digest that runs in your own AWS account, on your own API keys.
 
-Twice a day it reads the mail that arrived since its last run, rates each message against a profile **you write in plain English**, drops everything below your threshold, and emails you one digest grouped by sender. For mail a real person sent you, it drafts a reply you can copy, edit and send. Threads you've already replied to are skipped, and if nothing clears the bar, nothing is sent.
+Once a day it reads the mail that arrived since its last run, rates each message against a profile **you write in plain English**, drops everything below your threshold, and emails you one digest grouped by sender, with a line on why each email needs your attention. Threads you've already replied to are skipped, and if nothing clears the bar, nothing is sent.
 
 It can scan several Gmail mailboxes and send one combined digest to whichever address you choose.
 
@@ -10,9 +10,9 @@ There's no hosted service in the middle. Your mail goes from Google to your Lamb
 
 ## How it works
 
-1. An EventBridge schedule invokes a Lambda function in your AWS account (by default at 10:00 and 16:00 in your timezone).
+1. An EventBridge schedule invokes a Lambda function in your AWS account (by default at 09:00 in your timezone).
 2. The Lambda reads its secrets and the checkpoint (when the last run ended) from SSM Parameter Store, AWS's encrypted settings store, then fetches the mail that arrived in each mailbox since then. Muted senders and threads you've answered are left out.
-3. Claude rates each email high, medium or low against your profile, summarises it, and drafts a reply when a person wrote to you.
+3. Claude rates each email high, medium or low against your profile, summarises it, and says why it needs your attention.
 4. Everything below `MIN_IMPORTANCE` is dropped. What's left goes out as one email, sent from one of your own mailboxes.
 5. The checkpoint moves forward, so the next run starts exactly where this one ended.
 
@@ -96,7 +96,7 @@ npm run deploy                 # pushes your code and .env settings
 
 The build refuses to run if your profile is invalid, so a broken profile can't reach the Lambda. `npm run bootstrap` is safe to re-run.
 
-The first digest arrives at the next scheduled time (10:00 or 16:00 by default) if anything clears your threshold. To confirm runs are working, look for `Run finished: status=...` in the logs. Use your own region, and since the AWS CLI doesn't read `.env`, export `AWS_PROFILE` first if you use one:
+The first digest arrives at the next scheduled time (09:00 by default) if anything clears your threshold. To confirm runs are working, look for `Run finished: status=...` in the logs. Use your own region, and since the AWS CLI doesn't read `.env`, export `AWS_PROFILE` first if you use one:
 
 ```bash
 aws logs tail /aws/lambda/gmail-digest --region us-east-1 --since 1d
@@ -128,19 +128,17 @@ Settings live in `.env`; run `npm run deploy` after changing one. Deleting a lin
 | `SCAN_SCOPE` | `inbox` | `inbox` sees only mail still in your inbox when the run fires. `arrived` sees everything that arrived, even if you've archived it. Pick `arrived` if you triage on your phone. |
 | `MODEL` | `claude-sonnet-4-6` | `claude-haiku-4-5` is roughly 3x cheaper and blunter. |
 | `TIMEZONE` | `UTC` | An IANA name like `Europe/London`. Sets the schedule's clock and the digest's timestamps. After changing it, run both `npm run deploy` and `npm run bootstrap`. |
-| `CRON` | `cron(0 10,16 * * ? *)` | When the digest runs, in `TIMEZONE` (10:00 and 16:00 daily by default). Read by `npm run bootstrap`; see [changing run times](OPERATIONS.md#changing-run-times). |
+| `CRON` | `cron(0 9 * * ? *)` | When the digest runs, in `TIMEZONE` (09:00 daily by default). Read by `npm run bootstrap`; see [changing run times](OPERATIONS.md#changing-run-times). |
 | `MAX_EMAILS` | `100` | Safety cap per mailbox per run. Mail beyond it is skipped for good, and the digest tells you how much. |
 
 ## Your profile
 
-`config/profile.mjs` is where you tell the classifier what matters. It's gitignored, bundled into the Lambda at build time, and has five exports:
+`config/profile.mjs` is where you tell the classifier what matters. It's gitignored, bundled into the Lambda at build time, and has four exports:
 
 - `ABOUT_YOU`: who you are and what you're dealing with right now, so the classifier can judge what's relevant.
 - `RUBRIC`: what counts as high, medium and low. It must mention all three tiers.
 - `MUTED_SENDERS`: full email addresses to drop at the Gmail search, so they're never fetched or sent to Claude. Bare domains are rejected, since they'd mute real people too.
 - `VOICE`: how everything in the digest is written. Claude treats these rules as hard constraints, so this is where words or punctuation you never want to see go.
-- `REPLY_STYLE`: how drafted replies sound, plus the rules that stop them inventing facts about you.
-
 After editing it, check the result with `npm run preview`, then run `npm run deploy`.
 
 ## What it costs

@@ -3,7 +3,7 @@
 // profile (setup:profile, the prebuild check) must be able to validate one
 // without first loading the one that may be missing or broken.
 
-export const REQUIRED_TEXT = ['ABOUT_YOU', 'RUBRIC', 'VOICE', 'REPLY_STYLE'];
+export const REQUIRED_TEXT = ['ABOUT_YOU', 'RUBRIC', 'VOICE'];
 const TIERS = ['HIGH', 'MEDIUM', 'LOW'];
 
 // One full address, and nothing Gmail's query syntax would read as grouping or
@@ -65,7 +65,6 @@ export function validateProfile(profile) {
     ABOUT_YOU: profile.ABOUT_YOU,
     RUBRIC: profile.RUBRIC,
     VOICE: profile.VOICE,
-    REPLY_STYLE: profile.REPLY_STYLE,
     MUTED_SENDERS: [...muted],
   };
 }

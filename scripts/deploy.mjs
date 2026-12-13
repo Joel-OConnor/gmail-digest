@@ -7,8 +7,8 @@
 // Config precedence, per variable: explicit env var > .env > value already
 // deployed > default. That ordering matters — a bare `npm run deploy` must
 // never silently revert a setting you tuned (it did once, resetting SCAN_SCOPE
-// and MIN_IMPORTANCE and producing a wrong digest). DRY_RUN and TEMPERATURE
-// skip the deployed step, see below.
+// and MIN_IMPORTANCE and producing a wrong digest). DRY_RUN skips the
+// deployed step, see below.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -54,10 +54,9 @@ try {
 const resolve = (name, fallback) =>
   explicit[name] ?? process.env[name] ?? deployed[name] ?? fallback;
 
-// DRY_RUN and TEMPERATURE never inherit the deployed value. A one-off
+// DRY_RUN never inherits the deployed value. A one-off
 // `DRY_RUN=true npm run deploy` would otherwise stay on through every later
-// deploy, and a TEMPERATURE deleted from .env would stay set too (newer models
-// 400 on it). process.env already holds the explicit value over .env.
+// deploy. process.env already holds the explicit value over .env.
 const fromEnvOnly = (name, fallback) => process.env[name] ?? fallback;
 
 // Every setting the handler reads. Anything absent here would silently fall
@@ -73,10 +72,6 @@ const settings = {
   SSM_PREFIX: resolve('SSM_PREFIX', '/gmail-digest'),
   DRY_RUN: fromEnvOnly('DRY_RUN', 'false'),
 };
-
-// Optional: only sent when set, because newer models 400 on an explicit value.
-const temperature = fromEnvOnly('TEMPERATURE', '');
-if (temperature) settings.TEMPERATURE = temperature;
 
 if (!settings.DIGEST_RECIPIENT) {
   console.error('\nDIGEST_RECIPIENT is not set. Put it in .env (see .env.example).');

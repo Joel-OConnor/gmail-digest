@@ -16,9 +16,8 @@ const item = (over = {}) => ({
   dateMs: 1_770_000_000_000,
   importance: 'high',
   summary: 'A short summary',
+  why: '',
   details: [],
-  from_person: false,
-  suggested_reply: '',
   ...over,
 });
 
@@ -134,25 +133,27 @@ test('digest: no needs-a-reply marker — everything shown already needs attenti
   assert.ok(!html.includes('&#9888;'));
 });
 
-// --- suggested replies -------------------------------------------------------
+// --- why it needs attention -------------------------------------------------
 
-test('digest: a suggested reply renders in its own block, preserving line breaks', () => {
-  const draft = 'Hi Sam,\n\nThanks for the quote. March works for us.';
-  const html = buildDigestHtml({ items: [item({ from_person: true, suggested_reply: draft })] });
-
-  assert.match(html, /Suggested reply/);
-  assert.match(html, /Thanks for the quote/);
-  assert.match(html, /white-space:pre-wrap/, 'line breaks must survive');
+test('digest: the why line renders under the summary', () => {
+  const html = buildDigestHtml({ items: [item({ why: 'Payment is due Friday.' })] });
+  assert.match(html, /A short summary<\/div>\n<div[^>]*><strong>Why:<\/strong> Payment is due Friday\.<\/div>/);
 });
 
-test('digest: no reply block when there is no draft', () => {
-  assert.ok(!buildDigestHtml({ items: [item()] }).includes('Suggested reply'));
-  assert.ok(!buildDigestHtml({ items: [item({ suggested_reply: '' })] }).includes('Suggested reply'));
+test('digest: no why line when there is no reason', () => {
+  assert.ok(!buildDigestHtml({ items: [item()] }).includes('Why:'));
+  assert.ok(!buildDigestHtml({ items: [item({ why: undefined })] }).includes('Why:'));
 });
 
-test('digest: a reply draft is HTML-escaped like everything else', () => {
+test('digest: never renders a suggested reply', () => {
+  const html = buildDigestHtml({ items: [item({ suggested_reply: 'Hi Sam,' })] });
+  assert.ok(!html.includes('Suggested reply'));
+  assert.ok(!html.includes('Hi Sam,'));
+});
+
+test('digest: the why line is HTML-escaped like everything else', () => {
   const html = buildDigestHtml({
-    items: [item({ from_person: true, suggested_reply: '<script>alert(1)</script>' })],
+    items: [item({ why: '<script>alert(1)</script>' })],
   });
   assert.ok(!html.includes('<script>'));
   assert.match(html, /&lt;script&gt;/);
