@@ -4,7 +4,7 @@
   "type": "module",
   "description": "An AI inbox digest that runs in your own AWS account: classifies new Gmail against a rubric you write, and emails you a summary of what needs your attention and why.",
   "scripts": {
-    "build": "esbuild src/handler.mjs --bundle --platform=node --target=node22 --format=cjs --outfile=dist/index.js --external:@aws-sdk/* && node -e \"require('fs').writeFileSync('dist/package.json', JSON.stringify({type: 'commonjs'}))\"",
+    "build": "esbuild src/handler.mjs --bundle --platform=node --target=node24 --format=cjs --outfile=dist/index.js --external:@aws-sdk/* && node -e \"require('fs').writeFileSync('dist/package.json', JSON.stringify({type: 'commonjs'}))\"",
     "zip": "cd dist && rm -f function.zip && zip -q -X function.zip index.js package.json",
     "test": "node --conditions=test --test \"test/*.test.mjs\"",
     "lint": "eslint .",
@@ -40,7 +40,7 @@
     "globals": "^17.15.0"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=24"
   },
   "imports": {
     "#profile": {
@@ -48,5 +48,8 @@
       "default": "./config/profile.mjs"
     }
   },
-  "license": "MIT"
+  "license": "MIT",
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
 }

@@ -184,11 +184,11 @@ test('a checkpoint one millisecond short of the window still runs', async () => 
   });
 });
 
-test('a missing checkpoint falls back to an 18-hour lookback', async () => {
+test('a missing checkpoint falls back to a 24-hour lookback', async () => {
   await withEnv({}, async () => {
     const { deps } = harness({ checkpoint: null });
     await runDigest(event, deps);
-    assert.equal(deps.fetchArgs.sinceMs, Date.parse(WINDOW_END) - 18 * 60 * 60 * 1000);
+    assert.equal(deps.fetchArgs.sinceMs, Date.parse(WINDOW_END) - 24 * 60 * 60 * 1000);
   });
 });
 
@@ -316,7 +316,7 @@ test('MIN_IMPORTANCE filters what reaches the digest, and counts report both tot
     const result = await runDigest(event, deps);
 
     assert.deepEqual(result, { status: 'sent', emails: 2, shown: 1, high: 1, filtered: 1, answered: 0 });
-    assert.match(deps.sent.subject, /\(1 emails, 1 high\)/, 'subject counts what is shown');
+    assert.match(deps.sent.subject, /\(1 email, 1 high\)/, 'subject counts what is shown');
     assert.match(deps.sent.html, /1 low-priority email left out/);
   });
 });
@@ -341,8 +341,8 @@ test('MAX_EMAILS and TIMEZONE reach the places that use them', async () => {
     const { deps } = harness();
     await runDigest(event, deps);
     assert.equal(deps.fetchArgs.maxEmails, 7);
-    // 16:00Z is 01:00 next-day in Tokyo -> Morning, and the date rolls over.
-    assert.match(deps.sent.subject, /Mon Jul 27 — Morning/);
+    // 16:00Z is 01:00 next-day in Tokyo, so the date rolls over.
+    assert.match(deps.sent.subject, /Mon Jul 27 \(/);
   });
 });
 
@@ -368,7 +368,7 @@ test('MODEL is passed through to the classifier, defaulting when unset', async (
       return inner(client, list, model);
     };
     await runDigest(event, deps);
-    assert.equal(seen, 'claude-sonnet-4-6');
+    assert.equal(seen, 'claude-sonnet-5-5');
   });
 });
 

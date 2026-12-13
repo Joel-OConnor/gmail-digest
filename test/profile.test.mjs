@@ -12,7 +12,7 @@ const valid = () => ({
 
 test('a complete profile validates and is returned normalised', () => {
   const out = validateProfile(valid());
-  assert.deepEqual(Object.keys(out).sort(), [...REQUIRED_TEXT, 'MUTED_SENDERS'].sort());
+  assert.deepEqual(Object.keys(out).sort(), [...REQUIRED_TEXT, 'MUTED_SENDERS', 'STRIP_EM_DASHES'].sort());
   assert.deepEqual(out.MUTED_SENDERS, ['noise@example.com']);
 });
 
@@ -111,4 +111,11 @@ test('an empty mute list is fine', () => {
 test('the loaded PROFILE is the validated fixture under test conditions', () => {
   assert.match(PROFILE.ABOUT_YOU, /^FIXTURE-ABOUT-YOU/);
   assert.deepEqual(PROFILE.MUTED_SENDERS, ['fixture-noise@example.com']);
+});
+
+test('STRIP_EM_DASHES is optional, off by default, and must be a boolean', () => {
+  assert.equal(validateProfile(valid()).STRIP_EM_DASHES, false);
+  assert.equal(validateProfile({ ...valid(), STRIP_EM_DASHES: true }).STRIP_EM_DASHES, true);
+  assert.equal(validateProfile({ ...valid(), STRIP_EM_DASHES: false }).STRIP_EM_DASHES, false);
+  assert.throws(() => validateProfile({ ...valid(), STRIP_EM_DASHES: 'yes' }), /STRIP_EM_DASHES must be true or false/);
 });

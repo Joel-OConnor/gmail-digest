@@ -13,7 +13,7 @@ import {
 } from './classify.mjs';
 import { buildSubject, buildDigestHtml } from './digest.mjs';
 
-const DEFAULT_LOOKBACK_HOURS = 18;
+const DEFAULT_LOOKBACK_HOURS = 24;
 const DEFAULT_MAX_EMAILS = 100;
 
 // Everything the run reaches outside itself, injected so tests can drive the
@@ -86,7 +86,7 @@ async function run(event, deps) {
   const runStart = new Date();
   const dryRun = process.env.DRY_RUN === 'true';
   const timezone = process.env.TIMEZONE || 'UTC';
-  const model = process.env.MODEL || 'claude-sonnet-4-6';
+  const model = process.env.MODEL || 'claude-sonnet-5-5';
   const maxEmails = resolveMaxEmails(process.env.MAX_EMAILS);
   const minImportance = resolveMinImportance(process.env.MIN_IMPORTANCE);
   const scope = process.env.SCAN_SCOPE === 'arrived' ? 'arrived' : 'inbox';

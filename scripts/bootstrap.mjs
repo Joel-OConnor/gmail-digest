@@ -48,6 +48,8 @@ if (!region) {
 const fnName = process.env.FUNCTION_NAME || 'gmail-digest';
 const timezone = process.env.TIMEZONE || 'UTC';
 const DEFAULT_CRON = 'cron(0 9 * * ? *)';
+// Keep in step with deploy.mjs, which moves an existing function onto it.
+const RUNTIME = 'nodejs24.x';
 const retentionDays = Number(process.env.LOG_RETENTION_DAYS || 14);
 const execRole = `${fnName}-lambda`;
 const schedulerRole = `${fnName}-scheduler`;
@@ -200,7 +202,7 @@ if (existing) {
     lambda.send(
       new CreateFunctionCommand({
         FunctionName: fnName,
-        Runtime: 'nodejs22.x',
+        Runtime: RUNTIME,
         Architectures: ['arm64'],
         MemorySize: 512,
         Timeout: 600,

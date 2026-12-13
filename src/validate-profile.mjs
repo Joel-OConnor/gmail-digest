@@ -53,6 +53,13 @@ export function validateProfile(profile) {
     }
   }
 
+  // Optional. A model told not to use em-dashes still slips one in now and
+  // then, so this enforces it after the fact.
+  const strip = profile.STRIP_EM_DASHES;
+  if (strip !== undefined && typeof strip !== 'boolean') {
+    problems.push('STRIP_EM_DASHES must be true or false (or left out)');
+  }
+
   if (problems.length > 0) {
     throw new Error(
       `Invalid profile (${problems.length} problem${problems.length === 1 ? '' : 's'}):\n` +
@@ -66,5 +73,6 @@ export function validateProfile(profile) {
     RUBRIC: profile.RUBRIC,
     VOICE: profile.VOICE,
     MUTED_SENDERS: [...muted],
+    STRIP_EM_DASHES: strip === true,
   };
 }

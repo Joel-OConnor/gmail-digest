@@ -26,22 +26,23 @@ test('escapeHtml escapes every HTML-significant character', () => {
   assert.equal(escapeHtml(42), '42');
 });
 
-test('buildSubject: Morning before 13:00 local, Afternoon after', () => {
-  const args = { timezone: 'UTC', total: 5, high: 2 };
-  assert.match(
-    buildSubject({ now: new Date('2026-07-15T09:00:00Z'), ...args }),
-    /^\[Inbox Digest\] Wed Jul 15 — Morning \(5 emails, 2 high\)$/
+test('buildSubject: date and counts, no time of day', () => {
+  const now = new Date('2026-07-15T15:00:00Z');
+  assert.equal(
+    buildSubject({ now, timezone: 'UTC', total: 5, high: 2 }),
+    '[Inbox Digest] Wed Jul 15 (5 emails, 2 high)'
   );
-  assert.match(
-    buildSubject({ now: new Date('2026-07-15T15:00:00Z'), ...args }),
-    /Afternoon \(5 emails, 2 high\)$/
+  assert.equal(
+    buildSubject({ now, timezone: 'UTC', total: 1, high: 1 }),
+    '[Inbox Digest] Wed Jul 15 (1 email, 1 high)',
+    'singular'
   );
 });
 
 test('buildSubject respects the configured timezone', () => {
   const now = new Date('2026-07-15T02:00:00Z'); // 21:00 Jul 14 in Chicago, 11:00 Jul 15 in Tokyo
-  assert.match(buildSubject({ now, timezone: 'America/Chicago', total: 1, high: 0 }), /Tue Jul 14 — Afternoon/);
-  assert.match(buildSubject({ now, timezone: 'Asia/Tokyo', total: 1, high: 0 }), /Wed Jul 15 — Morning/);
+  assert.match(buildSubject({ now, timezone: 'America/Chicago', total: 1, high: 0 }), /Tue Jul 14 \(/);
+  assert.match(buildSubject({ now, timezone: 'Asia/Tokyo', total: 1, high: 0 }), /Wed Jul 15 \(/);
 });
 
 test('buildSubject throws on an invalid timezone (pins what a typo in TIMEZONE does)', () => {

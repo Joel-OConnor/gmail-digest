@@ -25,7 +25,7 @@ import { validateProfile } from '../src/validate-profile.mjs';
 loadEnv();
 
 const PROFILE_PATH = join(ROOT, 'config', 'profile.mjs');
-const model = process.env.MODEL || 'claude-sonnet-4-6';
+const model = process.env.MODEL || 'claude-sonnet-5-5';
 
 const QUESTIONS = [
   {

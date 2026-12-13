@@ -337,7 +337,7 @@ test('fetchNewEmails: excludes our own digests by subject prefix', async () => {
   const T = 1_770_000_000_000;
   const store = {
     keep: msg('keep', T + 10),
-    ours: msg('ours', T + 20, '[Inbox Digest] Tue Jul 14 — Morning (1 emails, 0 high)'),
+    ours: msg('ours', T + 20, '[Inbox Digest] Tue Jul 14 (1 email, 0 high)'),
   };
   const { emails } = await fetchNewEmails(withRecorder(fakeGmail(store)), {
     sinceMs: T,

@@ -12,7 +12,7 @@ Everything runs in your own AWS account, in the region from `AWS_REGION`:
 
 | resource | name | created by |
 |---|---|---|
-| Lambda function (Node 22, arm64, 512 MB, 600 s timeout) | `gmail-digest` | `npm run bootstrap`, updated by `npm run deploy` |
+| Lambda function (Node 24, arm64, 512 MB, 600 s timeout) | `gmail-digest` | `npm run bootstrap`, updated by `npm run deploy` |
 | EventBridge Scheduler schedule (default group) | `gmail-digest` | `npm run bootstrap` |
 | IAM role the Lambda runs as | `gmail-digest-lambda` | `npm run bootstrap` |
 | IAM role the schedule uses to invoke the Lambda | `gmail-digest-scheduler` | `npm run bootstrap` |
@@ -73,7 +73,7 @@ Every run that finishes logs `Run finished: status=<status>`. A run that fails l
 | `Task timed out after 600.00 seconds` | The run took longer than the Lambda allows, usually a very large batch or a slow API. The checkpoint didn't move, and Lambda retries the run. | If it keeps happening, lower `MAX_EMAILS` and `npm run deploy`. Mail over the cap is skipped for good (the digest says how much), so check that mailbox directly after the next run. |
 | `RangeError` with `Invalid time zone specified` | `TIMEZONE` isn't a valid IANA name, like `America/New_York`. | Fix it in `.env`, then `npm run deploy` and `npm run bootstrap`. |
 | `Classifier chunk incomplete: stop_reason=..., parsed X/Y` | Claude's reply for a batch of emails was cut off or unparseable. The affected emails are treated as medium, with their subject as the summary, so they appear unless `MIN_IMPORTANCE=high`. | Nothing, if it's rare. |
-| `Unparseable checkpoint: ...` | The checkpoint parameter holds something that isn't a timestamp (usually hand-edited). | Delete it: `aws ssm delete-parameter --name /gmail-digest/checkpoint --region us-east-1`. The next run looks back 18 hours. |
+| `Unparseable checkpoint: ...` | The checkpoint parameter holds something that isn't a timestamp (usually hand-edited). | Delete it: `aws ssm delete-parameter --name /gmail-digest/checkpoint --region us-east-1`. The next run looks back 24 hours. |
 | `Ignoring invalid MAX_EMAILS=...` or `MIN_IMPORTANCE=...` | The deployed value isn't one the code accepts, so it fell back to the default. | Fix it in `.env` and `npm run deploy`. |
 
 `Ignoring invalid LOOKBACK_HOURS=...` only shows up in a local preview, and means that run used the checkpoint. Fix the value on your preview command line.
@@ -196,7 +196,7 @@ A few settings aren't (only) applied by deploy:
    npm run build && npm run zip && npm run bootstrap && npm run deploy
    ```
 
-5. For a new region or `SSM_PREFIX`, the checkpoint starts empty, so the first run looks back 18 hours. See [Previewing and backfilling](#previewing-and-backfilling) to cover more. Once the new install works, delete the old parameters with the `# Every SSM parameter` command, using the old region and prefix.
+5. For a new region or `SSM_PREFIX`, the checkpoint starts empty, so the first run looks back 24 hours. See [Previewing and backfilling](#previewing-and-backfilling) to cover more. Once the new install works, delete the old parameters with the `# Every SSM parameter` command, using the old region and prefix.
 
 ## Changing run times
 
@@ -210,8 +210,7 @@ That's 07:00, 12:00 and 17:00 every day. The six fields are minute, hour, day of
 
 It updates the existing schedule in place and keeps it enabled or disabled as it was. Later bootstrap runs without `CRON` keep whatever schedule is deployed, so you don't need to remember it. You can also put `CRON` in `.env`.
 
-Each bootstrap run also sets the schedule's timezone from `TIMEZONE` in `.env` (UTC if unset). Scheduler handles daylight saving itself. The digest subject says Morning for runs before 13:00 local and Afternoon from 13:00 on.
-
+Each bootstrap run also sets the schedule's timezone from `TIMEZONE` in `.env` (UTC if unset). Scheduler handles daylight saving itself.
 To check what the schedule is actually set to:
 
 ```bash
@@ -242,7 +241,7 @@ LOOKBACK_HOURS=72 DRY_RUN=true npm run preview
 
 `LOOKBACK_HOURS` only affects local previews. Deploy never sends it to the Lambda. Keep it out of `.env` anyway, or every preview ignores the checkpoint.
 
-You rarely need to backfill. A failed run doesn't move the checkpoint, so the next successful run covers the gap on its own. The exception is when the checkpoint parameter itself is gone (you deleted it, or moved to a new AWS account, region or `SSM_PREFIX`). Then the first run only looks back 18 hours. To send a real digest over a wider window:
+You rarely need to backfill. A failed run doesn't move the checkpoint, so the next successful run covers the gap on its own. The exception is when the checkpoint parameter itself is gone (you deleted it, or moved to a new AWS account, region or `SSM_PREFIX`). Then the first run only looks back 24 hours. To send a real digest over a wider window:
 
 ```bash
 LOOKBACK_HOURS=72 DRY_RUN=false npm run preview
@@ -284,7 +283,7 @@ One thing that helps: in the Gmail iOS app, go to **Settings → Default apps** 
 
 **New machine, same AWS account:** set up AWS credentials (`aws configure`, or your named profile), clone the repo and run `npm install`. Then copy over your `.env`, replace the example `config/profile.mjs` it created with yours, and run `npm run doctor`. Everything in AWS, checkpoint included, is still there.
 
-**Fresh install** (a new AWS account or region, or after removing everything): follow [Setup in the README](README.md#setup). `npm run setup` skips any keys already stored. The checkpoint starts empty, so the first run looks back 18 hours. To cover a longer gap, see [Previewing and backfilling](#previewing-and-backfilling).
+**Fresh install** (a new AWS account or region, or after removing everything): follow [Setup in the README](README.md#setup). `npm run setup` skips any keys already stored. The checkpoint starts empty, so the first run looks back 24 hours. To cover a longer gap, see [Previewing and backfilling](#previewing-and-backfilling).
 
 `.env` and `config/profile.mjs` aren't in git, so keep a private copy of both if you might need them on another machine.
 

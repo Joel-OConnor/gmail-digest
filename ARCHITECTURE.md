@@ -107,7 +107,7 @@ How the pieces get there:
 
 1. **`npm install` / `npm ci`** runs `prepare` (`scripts/prepare.mjs`). It copies `config/profile.example.mjs` to `config/profile.mjs` if yours doesn't exist yet, and sets `git config core.hooksPath .githooks` so the pre-commit hook runs. Outside a git checkout it skips the hook quietly.
 2. **`npm run build`** first runs `prebuild`: `scripts/ensure-profile.mjs --check` seeds the profile if needed and validates it. That check matters because esbuild never executes the profile, so an invalid one would bundle cleanly and then make every Lambda run fail.
-3. **esbuild** bundles `src/handler.mjs` and everything it imports, your profile included, into `dist/index.js` (CommonJS, Node 22). `@aws-sdk/*` is left external because the Lambda runtime already provides it.
+3. **esbuild** bundles `src/handler.mjs` and everything it imports, your profile included, into `dist/index.js` (CommonJS, Node 24). `@aws-sdk/*` is left external because the Lambda runtime already provides it.
 4. **`npm run zip`** packs `dist/index.js` and `dist/package.json` into `dist/function.zip`. This needs the `zip` CLI and a POSIX shell.
 5. **`npm run deploy`** runs build and zip, uploads the zip, and sets the function's configuration.
 
@@ -155,7 +155,7 @@ Step by step:
 
 1. **Read settings.** `DIGEST_RECIPIENT` is required; the run throws without it. An invalid `MIN_IMPORTANCE` or `MAX_EMAILS` is logged and replaced by its default, and an invalid `LOOKBACK_HOURS` is logged and ignored (the checkpoint is used), so those typos never fail a run or skip mail. Other settings aren't checked (see the table below).
 2. **Load config** from SSM: the three shared secrets, the checkpoint, and a refresh token for each name in `ACCOUNTS` (default `personal`). A missing secret or token fails the run before any mail is read (`Missing required SSM parameters: ...`), so run `npm run add-account <name>` before adding the name to `ACCOUNTS` and deploying.
-3. **Fix the window.** The end is the schedule's fire time (`scheduledTime`), or now for a manual or local run. The start is the checkpoint, or 18 hours before the end on the first run, or `LOOKBACK_HOURS` back if that's set. If the start is already at or past the end, this window was done already: exit `skipped` and touch nothing. That's the retry guard.
+3. **Fix the window.** The end is the schedule's fire time (`scheduledTime`), or now for a manual or local run. The start is the checkpoint, or 24 hours before the end on the first run, or `LOOKBACK_HOURS` back if that's set. If the start is already at or past the end, this window was done already: exit `skipped` and touch nothing. That's the retry guard.
 4. **Fetch** (`gmail.mjs`), one mailbox at a time, each with its own OAuth client. The first call asks Gmail which address the token actually opens. Then one paged search, a full `messages.get` for each of the first `MAX_EMAILS` hits, and a second paged `in:sent` search with a small get per sent message, eight gets at a time. Muted senders and mail sent from the mailbox's own address (`-from:me`) are excluded in the query itself. Your own digests and anything you've already replied to are dropped before classification, so they cost no Claude tokens.
 5. **Classify** (`classify.mjs`), if there's any mail. Emails go to Claude 12 per call, with at most 4 calls in flight, because firing every call at once bursts past low Anthropic rate limits.
 6. **Filter.** Anything below `MIN_IMPORTANCE` is dropped and counted for the footer.
@@ -203,7 +203,7 @@ A run that throws logs no `Run finished` line. Lambda logs the error instead, al
 | `digest.mjs` | subject line and inline-styled HTML, grouping and ordering, Gmail links | everything taken from an email or the model is HTML-escaped |
 | `ssm.mjs` | reading secrets and tokens in batches of at most 10 names, writing the checkpoint | `WithDecryption` on reads, `Overwrite: true` on the checkpoint |
 | `profile.mjs` | loading `#profile` and exporting the validated `PROFILE` | validation happens at import, so a bad profile fails before any mail is read |
-| `validate-profile.mjs` | the profile rules | all four text fields are non-empty strings; `RUBRIC` names HIGH, MEDIUM and LOW as whole words; every `MUTED_SENDERS` entry is one full address with no spaces, quotes or brackets, since it goes straight into the Gmail query and a bare domain would mute real people too |
+| `validate-profile.mjs` | the profile rules | all three text fields are non-empty strings; `STRIP_EM_DASHES`, if present, is a boolean; `RUBRIC` names HIGH, MEDIUM and LOW as whole words; every `MUTED_SENDERS` entry is one full address with no spaces, quotes or brackets, since it goes straight into the Gmail query and a bare domain would mute real people too |
 
 A few details worth knowing before you change them:
 
@@ -261,7 +261,7 @@ Treating email as untrusted goes beyond the prompt. The model gets no tools, and
 | resource | details |
 |---|---|
 | IAM role `<fn>-lambda` | trusted by `lambda.amazonaws.com`. Managed policy `AWSLambdaBasicExecutionRole` (write logs). Inline policy `<fn>-ssm`: `ssm:GetParameter` and `ssm:GetParameters` on `parameter<prefix>/*`, `ssm:PutParameter` on `parameter<prefix>/checkpoint` only, and `kms:Decrypt` on the account's `aws/ssm` key |
-| Lambda `<fn>` | `nodejs22.x`, arm64, 512 MB, 600 s timeout, handler `index.handler`. Created from `dist/function.zip` (run `npm run build && npm run zip` first) if the function doesn't exist; left untouched if it does. `deploy` then pushes code, environment variables, handler, timeout and memory |
+| Lambda `<fn>` | `nodejs24.x`, arm64, 512 MB, 600 s timeout, handler `index.handler`. Created from `dist/function.zip` (run `npm run build && npm run zip` first) if the function doesn't exist; left untouched if it does. `deploy` then pushes code, environment variables, runtime, handler, timeout and memory |
 | Log group `/aws/lambda/<fn>` | retention `LOG_RETENTION_DAYS`, default 14 days, re-applied on every bootstrap run |
 | IAM role `<fn>-scheduler` | trusted by `scheduler.amazonaws.com`. Inline policy `invoke-<fn>`: `lambda:InvokeFunction` on this function only |
 | Schedule `<fn>` | `CRON`, else the expression already deployed, else `cron(0 9 * * ? *)`. Timezone always from `TIMEZONE` (default `UTC`), not kept from the deployed schedule. Flexible time window off. Input `{"scheduledTime": "<aws.scheduler.scheduled-time>"}`. Retry policy: 1 retry. An update keeps the schedule's enabled or disabled state. Keep `TIMEZONE` and `LOG_RETENTION_DAYS` in `.env` so a re-run doesn't reset them |
@@ -315,7 +315,7 @@ One more path is closed on purpose: if the send succeeds and only the checkpoint
 | Claude calls in flight | 4 | `classify.mjs` |
 | Output tokens per call | 8,192 | `classify.mjs` |
 | SSM names per `GetParameters` call | 10 (batched, so any number of mailboxes works) | `ssm.mjs` |
-| First-run lookback | 18 hours | `handler.mjs` |
+| First-run lookback | 24 hours | `handler.mjs` |
 | Lambda | 512 MB, 600 s | `bootstrap.mjs`, `deploy.mjs` |
 
 Chunks are small and the output ceiling generous because a truncated response doesn't parse, which quietly degrades every email in that chunk to `medium`. When that happens the run logs `Classifier chunk incomplete` with the stop reason and a count. Mailboxes are fetched one after another, so the 600 s timeout is shared across all of them.

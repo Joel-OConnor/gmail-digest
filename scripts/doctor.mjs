@@ -194,7 +194,7 @@ for (const account of accounts) {
 
 section('Claude');
 const apiKey = secrets[ssmPath('anthropic-api-key')];
-const model = process.env.MODEL || 'claude-sonnet-4-6';
+const model = process.env.MODEL || 'claude-sonnet-5-5';
 
 if (apiKey) {
   const client = new Anthropic({ apiKey, maxRetries: 0 });

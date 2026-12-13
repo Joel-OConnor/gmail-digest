@@ -59,5 +59,10 @@ export const MUTED_SENDERS = [
 // to see. The default below is only a starting point: make it yours, or paste
 // in a writing-style file if you already keep one.
 // ---------------------------------------------------------------------------
+// Optional: models told to avoid em-dashes still use one now and then. Set this
+// to true and every em-dash in the digest's summaries, "why" lines and bullets
+// is replaced with a comma.
+// export const STRIP_EM_DASHES = true;
+
 export const VOICE = `Write plainly and directly, like a colleague talking, not a formal assistant. Conversational prose, short sentences. Lead with what happened, then what (if anything) I need to do. No corporate filler or pleasantries.`;
 

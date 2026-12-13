@@ -125,7 +125,7 @@ async function classifyChunk(client, emails, model) {
     );
   }
 
-  return applyDefaults(parsed, emails);
+  return applyDefaults(parsed, emails, { stripEmDashes: PROFILE.STRIP_EM_DASHES });
 }
 
 // Parse defensively: strip markdown fences if present, then fall back to the
@@ -163,20 +163,25 @@ const indexById = (parsed) =>
     parsed.filter((p) => p && typeof p === 'object' && p.id != null).map((p) => [String(p.id), p])
   );
 
+// "decision — check" and "decision—check" both become "decision, check".
+export const replaceEmDashes = (text) => text.replace(/\s*—\s*/g, ', ').replace(/^,\s*/, '');
+
 // Every input email gets a result: malformed or missing items default to
 // medium importance with the subject as the summary (never fail the run).
-export function applyDefaults(parsed, emails) {
+// With stripEmDashes, every string the model wrote has its em-dashes replaced.
+export function applyDefaults(parsed, emails, { stripEmDashes = false } = {}) {
   const byId = indexById(parsed);
+  const tidy = (text) => (stripEmDashes ? replaceEmDashes(text.trim()) : text.trim());
   return emails.map((email) => {
     const p = byId.get(emailKey(email)) ?? {};
     return {
       key: emailKey(email),
       importance: LEVELS.has(p.importance) ? p.importance : 'medium',
       summary:
-        typeof p.summary === 'string' && p.summary.trim() ? p.summary.trim() : email.subject,
-      why: typeof p.why === 'string' ? p.why.trim() : '',
+        typeof p.summary === 'string' && p.summary.trim() ? tidy(p.summary) : email.subject,
+      why: typeof p.why === 'string' ? tidy(p.why) : '',
       details: Array.isArray(p.details)
-        ? p.details.filter((d) => typeof d === 'string' && d.trim()).map((d) => d.trim())
+        ? p.details.filter((d) => typeof d === 'string' && d.trim()).map(tidy)
         : [],
     };
   });

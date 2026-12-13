@@ -64,7 +64,7 @@ const fromEnvOnly = (name, fallback) => process.env[name] ?? fallback;
 const settings = {
   DIGEST_RECIPIENT: resolve('DIGEST_RECIPIENT', ''),
   ACCOUNTS: resolve('ACCOUNTS', 'personal'),
-  MODEL: resolve('MODEL', 'claude-sonnet-4-6'),
+  MODEL: resolve('MODEL', 'claude-sonnet-5-5'),
   TIMEZONE: resolve('TIMEZONE', 'UTC'),
   MIN_IMPORTANCE: resolve('MIN_IMPORTANCE', 'medium'),
   SCAN_SCOPE: resolve('SCAN_SCOPE', 'inbox'),
@@ -112,6 +112,9 @@ console.log('Applying configuration…');
 await lambda.send(
   new UpdateFunctionConfigurationCommand({
     FunctionName: fnName,
+    // Set on every deploy so an existing function moves to a new runtime
+    // without being recreated. Keep in step with bootstrap.mjs.
+    Runtime: 'nodejs24.x',
     Handler: 'index.handler',
     Timeout: 600,
     MemorySize: 512,

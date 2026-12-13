@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   parseClassification,
   applyDefaults,
+  replaceEmDashes,
   filterByImportance,
   createAnthropicClient,
   classifyEmails,
@@ -296,6 +297,29 @@ test('applyDefaults: keeps details and a trimmed why', () => {
   );
   assert.deepEqual(out.details, ['Kitchen remodel', 'Starts in March'], 'blank and non-string dropped');
   assert.equal(out.why, 'He needs a yes or no by Friday to hold the March slot.');
+});
+
+test('replaceEmDashes: spaced, unspaced, and leading dashes all become commas', () => {
+  assert.equal(replaceEmDashes('A decision — check the portal.'), 'A decision, check the portal.');
+  assert.equal(replaceEmDashes('due Friday—net 30'), 'due Friday, net 30');
+  assert.equal(replaceEmDashes('— starts here'), 'starts here');
+  assert.equal(replaceEmDashes('no dashes - just a hyphen'), 'no dashes - just a hyphen');
+});
+
+test('applyDefaults: em-dashes survive by default and are replaced when asked', () => {
+  const parsed = [
+    { id: 'a', importance: 'high', summary: 'Quote — March', why: 'Reply — soon', details: ['x — y'] },
+  ];
+  const [kept] = applyDefaults(parsed, [email({ id: 'a' })]);
+  assert.equal(kept.summary, 'Quote — March');
+
+  const [out] = applyDefaults(parsed, [email({ id: 'a', subject: 'Re — subj' })], { stripEmDashes: true });
+  assert.equal(out.summary, 'Quote, March');
+  assert.equal(out.why, 'Reply, soon');
+  assert.deepEqual(out.details, ['x, y']);
+
+  const [fallback] = applyDefaults([], [email({ id: 'a', subject: 'Re — subj' })], { stripEmDashes: true });
+  assert.equal(fallback.summary, 'Re — subj', 'the real subject is never rewritten');
 });
 
 test('applyDefaults: drops reply-era fields a model might still return', () => {

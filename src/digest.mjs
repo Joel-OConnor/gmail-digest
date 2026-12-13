@@ -23,8 +23,8 @@ export const messageUrl = (id, mailbox) =>
   `https://mail.google.com/mail/u/${encodeURIComponent(mailbox || '0')}/#all/${encodeURIComponent(id)}`;
 
 /**
- * Subject: [Inbox Digest] {Day Mon D} — {Morning|Afternoon} ({N} emails, {H} high)
- * Morning/Afternoon comes from the local hour in the configured timezone.
+ * Subject: [Inbox Digest] {Day Mon D} ({N} email(s), {H} high)
+ * The date is the local date in the configured timezone.
  */
 export function buildSubject({ now, timezone, total, high }) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -32,15 +32,11 @@ export function buildSubject({ now, timezone, total, high }) {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    hour: 'numeric',
-    hourCycle: 'h23',
   }).formatToParts(now);
   // Every requested part is always present for a valid timezone; an invalid one
   // throws in the DateTimeFormat constructor above, so no fallback is reachable.
   const get = (type) => parts.find((p) => p.type === type)?.value;
-  const hour = Number.parseInt(get('hour'), 10);
-  const window = hour < 13 ? 'Morning' : 'Afternoon';
-  return `[Inbox Digest] ${get('weekday')} ${get('month')} ${get('day')} — ${window} (${total} emails, ${high} high)`;
+  return `[Inbox Digest] ${get('weekday')} ${get('month')} ${get('day')} (${total} email${total === 1 ? '' : 's'}, ${high} high)`;
 }
 
 // "Sat Jul 26, 9:14 AM" in the reader's timezone.

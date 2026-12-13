@@ -180,7 +180,7 @@ test('a per-account token wins over the legacy one', async () => {
 });
 
 test('loadConfig returns checkpoint: null on the very first run', async () => {
-  // Protects the documented 18-hour first-run lookback in handler.mjs.
+  // Protects the documented 24-hour first-run lookback in handler.mjs.
   const config = await loadConfig(fakeSsm(ALL_SECRETS));
   assert.equal(config.checkpoint, null);
 });

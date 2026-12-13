@@ -23,7 +23,7 @@ There's no hosted service in the middle. Your mail goes from Google to your Lamb
 - An AWS account, and the AWS CLI set up on your machine (`aws configure`, or a named profile) with credentials that can create IAM roles, a Lambda function, a schedule, SSM parameters and a log group. An admin user is simplest.
 - A Google account for each mailbox you want scanned.
 - An [Anthropic API key](https://console.anthropic.com/settings/keys) on an account with some credit.
-- Node 22.13 or newer.
+- Node 24 or newer.
 - macOS or Linux with the `zip` command. On Windows, use WSL.
 
 ## Setup
@@ -84,7 +84,7 @@ This runs the real code on your machine against your real mail and prints the di
 mkdir -p previews && npm run --silent preview > previews/digest.html
 ```
 
-`previews/` is gitignored, since it holds real mail. With no checkpoint yet, a preview looks back 18 hours; `LOOKBACK_HOURS=72 npm run preview` looks further. More in [previewing and backfilling](OPERATIONS.md#previewing-and-backfilling).
+`previews/` is gitignored, since it holds real mail. With no checkpoint yet, a preview looks back 24 hours; `LOOKBACK_HOURS=72 npm run preview` looks further. More in [previewing and backfilling](OPERATIONS.md#previewing-and-backfilling).
 
 ### 6. Go live
 
@@ -126,19 +126,20 @@ Settings live in `.env`; run `npm run deploy` after changing one. Deleting a lin
 | `ACCOUNTS` | `personal` | Comma-separated mailboxes to scan. Each one needs `npm run add-account <name>`. With more than one, every email in the digest is tagged with its mailbox. |
 | `MIN_IMPORTANCE` | `medium` | Lowest tier that makes the digest. `high` shows only what needs you today; `low` shows everything. |
 | `SCAN_SCOPE` | `inbox` | `inbox` sees only mail still in your inbox when the run fires. `arrived` sees everything that arrived, even if you've archived it. Pick `arrived` if you triage on your phone. |
-| `MODEL` | `claude-sonnet-4-6` | `claude-haiku-4-5` is roughly 3x cheaper and blunter. |
+| `MODEL` | `claude-sonnet-5-5` | `claude-haiku-5-5` is cheaper and blunter. |
 | `TIMEZONE` | `UTC` | An IANA name like `Europe/London`. Sets the schedule's clock and the digest's timestamps. After changing it, run both `npm run deploy` and `npm run bootstrap`. |
 | `CRON` | `cron(0 9 * * ? *)` | When the digest runs, in `TIMEZONE` (09:00 daily by default). Read by `npm run bootstrap`; see [changing run times](OPERATIONS.md#changing-run-times). |
 | `MAX_EMAILS` | `100` | Safety cap per mailbox per run. Mail beyond it is skipped for good, and the digest tells you how much. |
 
 ## Your profile
 
-`config/profile.mjs` is where you tell the classifier what matters. It's gitignored, bundled into the Lambda at build time, and has four exports:
+`config/profile.mjs` is where you tell the classifier what matters. It's gitignored, bundled into the Lambda at build time, and has four required exports and one optional one:
 
 - `ABOUT_YOU`: who you are and what you're dealing with right now, so the classifier can judge what's relevant.
 - `RUBRIC`: what counts as high, medium and low. It must mention all three tiers.
 - `MUTED_SENDERS`: full email addresses to drop at the Gmail search, so they're never fetched or sent to Claude. Bare domains are rejected, since they'd mute real people too.
 - `VOICE`: how everything in the digest is written. Claude treats these rules as hard constraints, so this is where words or punctuation you never want to see go.
+- `STRIP_EM_DASHES` (optional): set it to `true` to replace any em-dash Claude writes with a comma, for when the `VOICE` rule alone doesn't hold.
 After editing it, check the result with `npm run preview`, then run `npm run deploy`.
 
 ## What it costs
